@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coût en heures de travail</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:      #FAFAFA;
+      --surface: #FFFFFF;
+      --border:  #E5E7EB;
+      --text:    #1A1A1A;
+      --muted:   #6B7280;
+      --accent:  #2563EB;
+      --accent-light: #EFF6FF;
+      --danger:  #DC2626;
+      --danger-light: #FEF2F2;
+      --success: #16A34A;
+      --radius:  12px;
+      --shadow:  0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 20px 80px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      margin-bottom: 40px;
+      text-align: center;
+    }
+    .page-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* ── Form fields ── */
+    .field-row {
+      display: flex;
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .field + .field { }
+    .field-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap .unit {
+      position: absolute;
+      right: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      pointer-events: none;
+      user-select: none;
+    }
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 36px 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    input[type="text"] { padding-right: 12px; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ── Expenses grid ── */
+    .expenses-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* ── Separator ── */
+    .separator {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    /* ── Result card ── */
+    .result-card {
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      margin-bottom: 16px;
+      color: #fff;
+      text-align: center;
+      display: none;
+    }
+    .result-card.visible { display: block; }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 12px;
+    }
+    .result-main {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .result-unit {
+      font-size: 16px;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-bottom: 24px;
+    }
+    .result-object {
+      font-size: 14px;
+      opacity: 0.7;
+      margin-bottom: 24px;
+      font-style: italic;
+    }
+
+    .result-breakdown {
+      display: flex;
+      gap: 0;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      padding-top: 20px;
+      justify-content: center;
+    }
+    .breakdown-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 16px;
+    }
+    .breakdown-item + .breakdown-item {
+      border-left: 1px solid rgba(255,255,255,0.2);
+    }
+    .breakdown-val {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .breakdown-lbl {
+      font-size: 11px;
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Warning card ── */
+    .warning-card {
+      background: var(--danger-light);
+      border: 1.5px solid #FECACA;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .warning-card.visible { display: flex; gap: 12px; align-items: flex-start; }
+    .warning-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+    .warning-text { font-size: 14px; color: var(--danger); line-height: 1.5; }
+    .warning-text strong { font-weight: 600; }
+
+    /* ── Equivalence card ── */
+    .equiv-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .equiv-card.visible { display: block; }
+    .equiv-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .equiv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .equiv-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .equiv-lbl {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .equiv-val {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .equiv-bar-wrap {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 8px 0 4px;
+      overflow: hidden;
+    }
+    .equiv-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .field-row { flex-direction: column; }
+      .expenses-grid { grid-template-columns: 1fr; }
+      .result-main { font-size: 36px; }
+      .breakdown-item { padding: 0 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header class="page-header">
+    <h1 class="page-title">Combien ça coûte vraiment ?</h1>
+    <p class="page-subtitle">Convertissez le prix d'un objet en heures de travail réelles,<br>calculées sur votre argent disponible après dépenses.</p>
+  </header>
+
+  <!-- Section 1: Profil financier -->
+  <div class="card">
+    <div class="card-title">Profil financier</div>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label" for="salary">Salaire mensuel net</label>
+        <div class="input-wrap">
+          <input type="number" id="salary" placeholder="2 000" min="0" step="50" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="hours">Heures / semaine</label>
+        <div class="input-wrap">
+          <input type="number" id="hours" placeholder="35" min="1" max="80" step="0.5" />
+          <span class="unit">h</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Dépenses -->
+  <div class="card">
+    <div class="card-title">Dépenses de survie (/ mois)</div>
+    <div class="expenses-grid">
+
+      <div class="field">
+        <label class="field-label" for="rent">Loyer / logement</label>
+        <div class="input-wrap">
+          <input type="number" id="rent" placeholder="800" min="0" step="10" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="food">Nourriture</label>
+        <div class="input-wrap">
+          <input type="number" id="food" placeholder="400" min="0" step="10" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="transport">Transport</label>
+        <div class="input-wrap">
+          <input type="number" id="transport" placeholder="80" min="0" step="10" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="health">Santé / mutuelle</label>
+        <div class="input-wrap">
+          <input type="number" id="health" placeholder="50" min="0" step="5" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="subs">Abonnements</label>
+        <div class="input-wrap">
+          <input type="number" id="subs" placeholder="60" min="0" step="5" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="other">Autre</label>
+        <div class="input-wrap">
+          <input type="number" id="other" placeholder="0" min="0" step="10" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Section 3: Objet -->
+  <div class="card">
+    <div class="card-title">Objet à évaluer</div>
+    <div class="field-row">
+      <div class="field" style="flex: 1.4">
+        <label class="field-label" for="item-name">Nom de l'objet</label>
+        <input type="text" id="item-name" placeholder="Ex : iPhone, vélo, canapé…" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="price">Prix</label>
+        <div class="input-wrap">
+          <input type="number" id="price" placeholder="200" min="0" step="1" />
+          <span class="unit">€</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning: dépenses > revenus -->
+  <div class="warning-card" id="warning">
+    <div class="warning-icon">⚠️</div>
+    <div class="warning-text">
+      <strong>Dépenses supérieures aux revenus.</strong><br>
+      Votre total de dépenses dépasse votre salaire mensuel. Il n'y a pas de revenu disponible pour calculer.
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="result">
+    <div class="result-label">Coût réel en temps de travail</div>
+    <div class="result-object" id="result-object"></div>
+    <div class="result-main" id="result-hours">—</div>
+    <div class="result-unit" id="result-unit">heures de travail</div>
+    <div class="result-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-val" id="bd-available">—</div>
+        <div class="breakdown-lbl">Disponible / mois</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-val" id="bd-rate">—</div>
+        <div class="breakdown-lbl">Taux horaire réel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equivalences -->
+  <div class="equiv-card" id="equiv">
+    <div class="equiv-title">Équivalences</div>
+    <div class="equiv-list">
+      <div class="equiv-item">
+        <span class="equiv-lbl">En jours de travail (8h)</span>
+        <span class="equiv-val" id="eq-days">—</span>
+      </div>
+      <div class="equiv-item">
+        <span class="equiv-lbl">En semaines de travail</span>
+        <span class="equiv-val" id="eq-weeks">—</span>
+      </div>
+      <div class="equiv-item">
+        <span class="equiv-lbl">Part du revenu disponible mensuel</span>
+        <span class="equiv-val" id="eq-pct">—</span>
+      </div>
+      <div class="equiv-bar-wrap">
+        <div class="equiv-bar" id="eq-bar" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const ids = ['salary','hours','rent','food','transport','health','subs','other','price','item-name'];
+  ids.forEach(id => {
+    document.getElementById(id).addEventListener('input', calculate);
+  });
+
+  function val(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function fmt(n, decimals = 1) {
+    return n.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  function calculate() {
+    const salary    = val('salary');
+    const hoursWeek = val('hours');
+    const expenses  = val('rent') + val('food') + val('transport') + val('health') + val('subs') + val('other');
+    const price     = val('price');
+
+    const resultCard  = document.getElementById('result');
+    const warningCard = document.getElementById('warning');
+    const equivCard   = document.getElementById('equiv');
+
+    // Need at least salary, hours, and price to show anything
+    if (salary <= 0 || hoursWeek <= 0 || price <= 0) {
+      resultCard.classList.remove('visible');
+      warningCard.classList.remove('visible');
+      equivCard.classList.remove('visible');
+      return;
+    }
+
+    const available = salary - expenses;
+
+    if (available <= 0) {
+      warningCard.classList.add('visible');
+      resultCard.classList.remove('visible');
+      equivCard.classList.remove('visible');
+      return;
+    }
+
+    warningCard.classList.remove('visible');
+
+    // Heures mensuelles = heures/semaine × (52 / 12)
+    const monthlyHours = hoursWeek * (52 / 12);
+    const hourlyRate   = available / monthlyHours;
+    const costHours    = price / hourlyRate;
+    const costMins     = Math.round((costHours % 1) * 60);
+    const costH        = Math.floor(costHours);
+
+    // Build result label
+    const itemName = document.getElementById('item-name').value.trim();
+    const objEl    = document.getElementById('result-object');
+    objEl.textContent = itemName ? `"${itemName}"` : '';
+    objEl.style.display = itemName ? 'block' : 'none';
+
+    // Main display
+    let mainText, unitText;
+    if (costHours < 1) {
+      mainText = `${costMins}`;
+      unitText  = 'minutes de travail';
+    } else if (costMins === 0) {
+      mainText = `${costH}`;
+      unitText  = costH === 1 ? 'heure de travail' : 'heures de travail';
+    } else {
+      mainText = `${costH}h${String(costMins).padStart(2,'0')}`;
+      unitText  = 'de travail';
+    }
+
+    document.getElementById('result-hours').textContent = mainText;
+    document.getElementById('result-unit').textContent  = unitText;
+    document.getElementById('bd-available').textContent = fmt(available, 0) + ' €';
+    document.getElementById('bd-rate').textContent      = fmt(hourlyRate, 2) + ' €/h';
+
+    resultCard.classList.add('visible');
+
+    // Equivalences
+    const days  = costHours / 8;
+    const weeks = costHours / hoursWeek;
+    const pct   = Math.min((price / available) * 100, 999);
+
+    document.getElementById('eq-days').textContent  = fmt(days) + ' j';
+    document.getElementById('eq-weeks').textContent = fmt(weeks) + ' sem.';
+    document.getElementById('eq-pct').textContent   = fmt(pct, 1) + ' %';
+
+    const barPct = Math.min(pct, 100);
+    document.getElementById('eq-bar').style.width = barPct + '%';
+
+    equivCard.classList.add('visible');
+  }
+</script>
+
+</body>
+</html>
